@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliações de História</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue:    #1a6fbf;
+    --blue-lt: #e8f2fb;
+    --blue-dk: #0d4a85;
+    --green:   #2e7d32;
+    --green-lt:#e8f5e9;
+    --amber:   #b45309;
+    --amber-lt:#fef3c7;
+    --red:     #c0392b;
+    --red-lt:  #fdecea;
+    --gray:    #64748b;
+    --gray-lt: #f1f5f9;
+    --border:  #e2e8f0;
+    --text:    #1e293b;
+    --text2:   #475569;
+    --white:   #ffffff;
+    --radius:  10px;
+  }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f4f8;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .app-header {
+    text-align: center;
+    margin-bottom: 1.75rem;
+  }
+  .app-header h1 {
+    font-size: 1.5rem; font-weight: 700;
+    color: var(--blue-dk); letter-spacing: -0.01em;
+  }
+  .app-header p { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--white); border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 1.25rem 1.5rem; margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+
+  /* ── Turma selector ── */
+  .turma-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .turma-btn {
+    padding: 0.85rem; border-radius: var(--radius);
+    border: 2px solid var(--border);
+    background: var(--gray-lt); color: var(--text);
+    font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    transition: all .15s; text-align: center;
+  }
+  .turma-btn:hover { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+  .turma-btn.active { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+  .turma-btn small { display: block; font-weight: 400; font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+  .turma-btn.active small { color: var(--blue); }
+
+  /* ── Nome field ── */
+  .field-label { font-size: 0.8rem; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+  .nome-input {
+    width: 100%; padding: 10px 14px; border-radius: var(--radius);
+    border: 1.5px solid var(--border); font-size: 1rem;
+    color: var(--text); background: var(--gray-lt);
+    transition: border-color .15s;
+  }
+  .nome-input:focus { outline: none; border-color: var(--blue); background: var(--white); }
+  .nome-input.error { border-color: var(--red); background: var(--red-lt); }
+
+  .letra-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+  .letra-btn {
+    width: 44px; height: 44px; border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--gray-lt); color: var(--text);
+    font-size: .95rem; font-weight: 700; cursor: pointer;
+    transition: all .12s; display: flex; align-items: center; justify-content: center;
+  }
+  .letra-btn:hover { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+  .letra-btn.active { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+  .letra-btn.error-letra { border-color: var(--red); background: var(--red-lt); }
+
+  /* ── Gerar btn ── */
+  .gerar-btn {
+    width: 100%; padding: 13px; border-radius: var(--radius);
+    background: var(--blue); color: var(--white);
+    border: none; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: background .15s; margin-top: .25rem;
+  }
+  .gerar-btn:hover { background: var(--blue-dk); }
+  .gerar-btn:disabled { opacity: .5; cursor: default; }
+
+  /* ── Loading ── */
+  .loading {
+    text-align: center; padding: 2.5rem;
+    color: var(--text2); font-size: .9rem; display: none;
+  }
+  .spinner {
+    display: inline-block; width: 22px; height: 22px;
+    border: 3px solid var(--border); border-top-color: var(--blue);
+    border-radius: 50%; animation: spin .75s linear infinite;
+    vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Prova ── */
+  #provaWrap { display: none; }
+
+  .prova-meta { margin-bottom: 1.25rem; }
+  .prova-meta h2 { font-size: 1.15rem; font-weight: 700; color: var(--blue-dk); }
+  .prova-meta .aluno-tag {
+    display: inline-block; margin-top: 4px; font-size: .8rem;
+    background: var(--blue-lt); color: var(--blue-dk);
+    border-radius: 99px; padding: 2px 10px; font-weight: 600;
+  }
+  .instrucao { font-size: .8rem; color: var(--text2); margin-top: 4px; }
+
+  /* Texto base */
+  .texto-card {
+    background: var(--blue-lt);
+    border-left: 4px solid var(--blue);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 1rem 1.25rem; margin-bottom: 1.25rem;
+    font-size: .9rem; line-height: 1.75; color: var(--text);
+  }
+  .texto-eyebrow { font-size: .7rem; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .5rem; }
+
+  /* Questão */
+  .questao {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: .875rem;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .q-head { display: flex; align-items: center; gap: 7px; margin-bottom: .75rem; flex-wrap: wrap; }
+  .q-num { font-size: .8rem; font-weight: 700; color: var(--text2); }
+  .badge {
+    font-size: .68rem; font-weight: 600; padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .badge-facil  { background: var(--green-lt); color: var(--green); }
+  .badge-medio  { background: var(--amber-lt); color: var(--amber); }
+  .badge-dificil{ background: var(--red-lt); color: var(--red); }
+  .badge-tipo   { background: var(--gray-lt); color: var(--gray); margin-left: auto; }
+
+  .q-enunciado { font-size: .9rem; line-height: 1.65; margin-bottom: .75rem; }
+
+  /* Múltipla escolha */
+  .alts { display: flex; flex-direction: column; gap: 6px; }
+  .alt {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 8px 12px; border-radius: 8px;
+    border: 1.5px solid var(--border);
+    cursor: pointer; font-size: .875rem; line-height: 1.5;
+    transition: all .12s; user-select: none;
+  }
+  .alt:hover { border-color: var(--blue); background: var(--blue-lt); }
+  .alt.sel   { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); }
+  .alt.correta { border-color: var(--green); background: var(--green-lt); color: var(--green); }
+  .alt.errada  { border-color: var(--red); background: var(--red-lt); color: var(--red); }
+  .alt-l { font-weight: 700; min-width: 16px; }
+
+  /* V/F */
+  .vf { display: flex; gap: 8px; }
+  .vf-btn {
+    flex: 1; padding: 9px; border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--gray-lt); color: var(--text);
+    font-size: .875rem; cursor: pointer; transition: all .12s;
+  }
+  .vf-btn:hover { border-color: var(--blue); background: var(--blue-lt); }
+  .vf-btn.sel-v { border-color: var(--green); background: var(--green-lt); color: var(--green); font-weight: 600; }
+  .vf-btn.sel-f { border-color: var(--red); background: var(--red-lt); color: var(--red); font-weight: 600; }
+
+  /* Completar */
+  .completar-line { font-size: .9rem; line-height: 2; }
+  .blank {
+    display: inline-block; min-width: 120px; border: none;
+    border-bottom: 2px solid var(--blue); background: transparent;
+    color: var(--text); font-size: .9rem; padding: 0 4px;
+    font-family: inherit; text-align: center;
+  }
+  .blank:focus { outline: none; border-bottom-color: var(--blue-dk); }
+  .gabarito-hint { font-size: .75rem; color: var(--text2); margin-top: 6px; }
+
+  /* Dissertativa */
+  .diss {
+    width: 100%; padding: 9px 12px; border-radius: 8px;
+    border: 1.5px solid var(--border); font-size: .875rem;
+    font-family: inherit; color: var(--text); background: var(--gray-lt);
+    resize: vertical; min-height: 90px; line-height: 1.6;
+    transition: border-color .15s;
+  }
+  .diss:focus { outline: none; border-color: var(--blue); background: var(--white); }
+
+  /* Botões de ação */
+  .action-row { display: flex; gap: 10px; margin-top: 1rem; flex-wrap: wrap; }
+  .btn-corrigir {
+    flex: 1; min-width: 200px; padding: 11px;
+    border-radius: var(--radius); background: var(--green);
+    color: var(--white); border: none;
+    font-size: .9rem; font-weight: 700; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-corrigir:hover { opacity: .88; }
+  .btn-exportar {
+    flex: 1; min-width: 180px; padding: 11px;
+    border-radius: var(--radius); background: var(--white);
+    color: var(--blue-dk); border: 1.5px solid var(--blue);
+    font-size: .9rem; font-weight: 700; cursor: pointer;
+    transition: background .15s; display: none;
+  }
+  .btn-exportar:hover { background: var(--blue-lt); }
+  .btn-nova {
+    width: 100%; padding: 10px; border-radius: var(--radius);
+    background: transparent; color: var(--text2);
+    border: 1px solid var(--border); font-size: .85rem;
+    cursor: pointer; margin-top: 8px; transition: all .12s;
+  }
+  .btn-nova:hover { border-color: var(--gray); color: var(--text); }
+
+  /* Resultado */
+  .resultado {
+    display: none; background: var(--white);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1rem 1.25rem; margin-top: .75rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .resultado.show { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .res-score { font-size: 1.6rem; font-weight: 700; color: var(--text); }
+  .res-info { font-size: .8rem; color: var(--text2); }
+
+  /* Tabela de resultados acumulados */
+  #tabelaWrap {
+    margin-top: 1.5rem; display: none;
+  }
+  #tabelaWrap h3 { font-size: 1rem; font-weight: 700; color: var(--blue-dk); margin-bottom: .75rem; }
+  .tabela-scroll { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: .825rem;
+  }
+  thead tr { background: var(--blue-dk); color: var(--white); }
+  thead th { padding: 8px 12px; text-align: left; font-weight: 600; white-space: nowrap; }
+  tbody tr:nth-child(odd) { background: var(--gray-lt); }
+  tbody tr:nth-child(even) { background: var(--white); }
+  tbody td { padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .nota-col { font-weight: 700; color: var(--blue-dk); }
+
+  .btn-dl-csv {
+    margin-top: .75rem; padding: 9px 16px; border-radius: var(--radius);
+    background: var(--blue); color: var(--white);
+    border: none; font-size: .85rem; font-weight: 700;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-dl-csv:hover { background: var(--blue-dk); }
+
+  /* Rodapé */
+  footer { text-align: center; font-size: .72rem; color: var(--text2); margin-top: 2rem; opacity: .7; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="app-header">
+    <h1>📜 Avaliações de História</h1>
+    <p>Selecione o ano, informe seu nome e a turma para gerar a prova.</p>
+  </div>
+
+  <!-- Setup card -->
+  <div class="card" id="setupCard">
+    <div class="field-label" style="margin-bottom:8px;">Turma</div>
+    <div class="turma-grid">
+      <button class="turma-btn active" id="btn6" onclick="selectTurma('6')">
+        6º Ano
+        <small>Povos da Mesopotâmia</small>
+      </button>
+      <button class="turma-btn" id="btn7" onclick="selectTurma('7')">
+        7º Ano
+        <small>Povos Africanos</small>
+      </button>
+    </div>
+
+    <div class="field-label" style="margin-top:1rem;">Nome completo do aluno</div>
+    <input class="nome-input" id="nomeInput" type="text" placeholder="Ex.: Maria da Silva" autocomplete="off" />
+
+    <div class="field-label" style="margin-top:1rem;">Turma (letra)</div>
+    <div class="letra-grid" id="letraGrid">
+      <button class="letra-btn" onclick="selectLetra('A')">A</button>
+      <button class="letra-btn" onclick="selectLetra('B')">B</button>
+      <button class="letra-btn" onclick="selectLetra('C')">C</button>
+      <button class="letra-btn" onclick="selectLetra('D')">D</button>
+      <button class="letra-btn" onclick="selectLetra('E')">E</button>
+    </div>
+
+    <button class="gerar-btn" id="gerarBtn" onclick="gerarProva()" style="margin-top:1rem;">
+      ✦ Gerar minha prova
+    </button>
+  </div>
+
+  <div class="loading" id="loading">
+    <span class="spinner"></span> Gerando texto e questões, aguarde…
+  </div>
+
+  <!-- Prova -->
+  <div id="provaWrap">
+    <div class="card prova-meta" id="provaHeader"></div>
+    <div id="questoesWrap"></div>
+
+    <div class="action-row">
+      <button class="btn-corrigir" onclick="corrigir()">✓ Verificar respostas</button>
+      <button class="btn-exportar" id="btnExportar" onclick="adicionarResultado()">⬇ Salvar resultado</button>
+    </div>
+    <button class="btn-nova" onclick="novaProva()">↺ Fazer nova prova</button>
+    <div class="resultado" id="resultado"></div>
+  </div>
+
+  <!-- Tabela acumulada -->
+  <div id="tabelaWrap">
+    <div class="card">
+      <h3>📊 Resultados registrados</h3>
+      <div class="tabela-scroll">
+        <table id="tabelaResultados">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nome</th>
+              <th>Ano</th>
+              <th>Turma</th>
+              <th>Tema</th>
+              <th>Acertos obj.</th>
+              <th>Total obj.</th>
+              <th>% Objetivas</th>
+              <th>Horário</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaBody"></tbody>
+        </table>
+      </div>
+      <button class="btn-dl-csv" onclick="exportarCSV()">⬇ Baixar planilha (.csv)</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>Avaliações geradas com IA · Paulo · Escola Pública Fortaleza</footer>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────
+let turma = '6';
+let letraAtual = '';
+let provaAtual = null;
+let respostas = {};
+let resultados = [];
+let corrigida = false;
+
+// ─── Turma ────────────────────────────────────────────────────────
+function selectTurma(t) {
+  turma = t;
+  document.getElementById('btn6').classList.toggle('active', t === '6');
+  document.getElementById('btn7').classList.toggle('active', t === '7');
+}
+
+function selectLetra(l) {
+  letraAtual = l;
+  document.querySelectorAll('.letra-btn').forEach(b => {
+    b.classList.remove('active', 'error-letra');
+    if (b.textContent.trim() === l) b.classList.add('active');
+  });
+}
+
+// ─── Gerar prova ─────────────────────────────────────────────────
+async function gerarProva() {
+  const nome = document.getElementById('nomeInput').value.trim();
+  if (!nome) {
+    document.getElementById('nomeInput').classList.add('error');
+    document.getElementById('nomeInput').focus();
+    document.getElementById('nomeInput').placeholder = 'Por favor, informe seu nome!';
+    return;
+  }
+  document.getElementById('nomeInput').classList.remove('error');
+
+  if (!letraAtual) {
+    document.querySelectorAll('.letra-btn').forEach(b => b.classList.add('error-letra'));
+    document.getElementById('letraGrid').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+
+  document.getElementById('gerarBtn').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('setupCard').style.opacity = '.5';
+  document.getElementById('provaWrap').style.display = 'none';
+  respostas = {};
+  corrigida = false;
+
+  const estruturaJSON = `{
+  "turma": "...",
+  "titulo": "...",
+  "texto": "...",
+  "questoes": [
+    {"num":1,"nivel":"fácil","tipo":"multipla_escolha","enunciado":"...","alternativas":["A) ...","B) ...","C) ...","D) ..."],"gabarito":"A"},
+    {"num":2,"nivel":"fácil","tipo":"verdadeiro_falso","enunciado":"...","gabarito":"V"},
+    {"num":3,"nivel":"fácil","tipo":"multipla_escolha","enunciado":"...","alternativas":["A) ...","B) ...","C) ...","D) ..."],"gabarito":"C"},
+    {"num":4,"nivel":"médio","tipo":"multipla_escolha","enunciado":"...","alternativas":["A) ...","B) ...","C) ...","D) ..."],"gabarito":"B"},
+    {"num":5,"nivel":"médio","tipo":"verdadeiro_falso","enunciado":"...","gabarito":"F"},
+    {"num":6,"nivel":"médio","tipo":"completar","enunciado":"Complete: ... ___ ... ___.","gabarito":"resposta1 | resposta2"},
+    {"num":7,"nivel":"difícil","tipo":"multipla_escolha","enunciado":"...","alternativas":["A) ...","B) ...","C) ...","D) ..."],"gabarito":"A"},
+    {"num":8,"nivel":"difícil","tipo":"dissertativa","enunciado":"..."}
+  ]
+}`;
+
+  const prompt6 = `Você é um professor de história brasileiro. Gere uma avaliação ORIGINAL para alunos do 6º ano sobre os Povos da Mesopotâmia, alinhada à BNCC.
+
+INSTRUÇÕES:
+- Crie um texto informativo ORIGINAL de 180-220 palavras sobre: sumérios, acádios, babilônios, assírios, escrita cuneiforme, Código de Hamurábi, zigurates, irrigação, primeiras cidades. Parágrafos corridos, sem subtítulos.
+- Crie 8 questões ORIGINAIS baseadas no texto gerado, nos tipos e níveis indicados.
+- As questões de múltipla escolha devem ter 4 alternativas plausíveis, com apenas uma correta.
+- O campo "gabarito" das múltipla escolha deve ser apenas a letra: "A", "B", "C" ou "D".
+- O campo "gabarito" do verdadeiro_falso deve ser "V" ou "F".
+
+Preencha a estrutura abaixo com conteúdo ORIGINAL e retorne APENAS o JSON, sem markdown, sem explicações:
+
+${estruturaJSON}
+
+Valores fixos para este tema:
+- turma: "6º ano"
+- titulo: "Avaliação — Povos da Mesopotâmia"`;
+
+  const prompt7 = `Você é um professor de história brasileiro. Gere uma avaliação ORIGINAL para alunos do 7º ano sobre os Povos Africanos na Antiguidade e Idade Média, alinhada à BNCC e à Lei 10.639.
+
+INSTRUÇÕES:
+- Crie um texto informativo ORIGINAL de 180-220 palavras sobre: Império do Mali, Mansa Musa, Império Songai, Grande Zimbábue, Reino de Axum, comércio transaariano (ouro e sal), Tombuctu, diversidade cultural africana. Parágrafos corridos, sem subtítulos.
+- Crie 8 questões ORIGINAIS baseadas no texto gerado, nos tipos e níveis indicados.
+- As questões de múltipla escolha devem ter 4 alternativas plausíveis, com apenas uma correta.
+- O campo "gabarito" das múltipla escolha deve ser apenas a letra: "A", "B", "C" ou "D".
+- O campo "gabarito" do verdadeiro_falso deve ser "V" ou "F".
+
+Preencha a estrutura abaixo com conteúdo ORIGINAL e retorne APENAS o JSON, sem markdown, sem explicações:
+
+${estruturaJSON}
+
+Valores fixos para este tema:
+- turma: "7º ano"
+- titulo: "Avaliação — Povos Africanos"`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: turma === '6' ? prompt6 : prompt7 }]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const raw = data.content.map(b => b.text || '').join('').replace(/```json|```/g, '').trim();
+    provaAtual = JSON.parse(raw);
+    provaAtual._nomeAluno = nome;
+    provaAtual._letraAluno = letraAtual;
+    renderProva(provaAtual);
+  } catch (e) {
+    console.error('Erro detalhado:', e);
+    alert('Erro ao gerar a prova: ' + e.message + '\n\nVerifique sua conexão e tente novamente.');
+    document.getElementById('gerarBtn').disabled = false;
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('setupCard').style.opacity = '1';
+  }
+}
+
+// ─── Render prova ────────────────────────────────────────────────
+function renderProva(d) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('setupCard').style.opacity = '1';
+  document.getElementById('gerarBtn').disabled = false;
+
+  // Header
+  document.getElementById('provaHeader').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div>
+        <div style="font-size:.75rem;font-weight:700;color:#1a6fbf;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;">${d.turma}</div>
+        <div style="font-size:1.1rem;font-weight:700;">${d.titulo}</div>
+        <div style="font-size:.8rem;color:#475569;margin-top:3px;">Leia o texto com atenção antes de responder.</div>
+      </div>
+      <span class="aluno-tag">👤 ${d._nomeAluno} &nbsp;·&nbsp; Turma ${d._letraAluno}</span>
+    </div>`;
+
+  // Texto base + questões
+  let html = `<div class="texto-card">
+    <div class="texto-eyebrow">📖 Texto base — leia antes de responder</div>
+    ${d.texto}
+  </div>`;
+
+  const tipoLabel = { multipla_escolha: 'Múltipla escolha', verdadeiro_falso: 'V ou F', completar: 'Complete', dissertativa: 'Dissertativa' };
+
+  d.questoes.forEach(q => {
+    const nc = q.nivel === 'fácil' ? 'badge-facil' : q.nivel === 'médio' ? 'badge-medio' : 'badge-dificil';
+    html += `<div class="questao" id="q${q.num}">
+      <div class="q-head">
+        <span class="q-num">Questão ${q.num}</span>
+        <span class="badge ${nc}">${q.nivel}</span>
+        <span class="badge badge-tipo">${tipoLabel[q.tipo] || q.tipo}</span>
+      </div>
+      <div class="q-enunciado">${q.enunciado}</div>`;
+
+    if (q.tipo === 'multipla_escolha') {
+      html += `<div class="alts">`;
+      ['A','B','C','D'].forEach((l, i) => {
+        const txt = (q.alternativas[i] || '').replace(/^[A-D]\)\s*/,'');
+        html += `<div class="alt" id="alt${q.num}_${l}" onclick="pickAlt(${q.num},'${l}')">
+          <span class="alt-l">${l})</span><span>${txt}</span></div>`;
+      });
+      html += `</div>`;
+    } else if (q.tipo === 'verdadeiro_falso') {
+      html += `<div class="vf">
+        <button class="vf-btn" id="vf${q.num}_V" onclick="pickVF(${q.num},'V')">✓ Verdadeiro</button>
+        <button class="vf-btn" id="vf${q.num}_F" onclick="pickVF(${q.num},'F')">✗ Falso</button>
+      </div>`;
+    } else if (q.tipo === 'completar') {
+      html += `<div class="completar-line">
+        <input class="blank" id="comp${q.num}" type="text" placeholder="___" />
+      </div>
+      <div class="gabarito-hint">Gabarito orientativo (professor): ${q.gabarito}</div>`;
+    } else if (q.tipo === 'dissertativa') {
+      html += `<textarea class="diss" id="diss${q.num}" placeholder="Escreva sua resposta aqui…"></textarea>`;
+    }
+    html += `</div>`;
+  });
+
+  document.getElementById('questoesWrap').innerHTML = html;
+  document.getElementById('resultado').classList.remove('show');
+  document.getElementById('btnExportar').style.display = 'none';
+  document.getElementById('provaWrap').style.display = 'block';
+  corrigida = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── Interação questões ──────────────────────────────────────────
+function pickAlt(n, l) {
+  if (corrigida) return;
+  ['A','B','C','D'].forEach(x => { const e = document.getElementById(`alt${n}_${x}`); if (e) e.classList.remove('sel','correta','errada'); });
+  const el = document.getElementById(`alt${n}_${l}`);
+  if (el) el.classList.add('sel');
+  respostas[n] = l;
+}
+
+function pickVF(n, v) {
+  if (corrigida) return;
+  const bv = document.getElementById(`vf${n}_V`), bf = document.getElementById(`vf${n}_F`);
+  if (bv) { bv.classList.remove('sel-v','sel-f'); }
+  if (bf) { bf.classList.remove('sel-v','sel-f'); }
+  document.getElementById(`vf${n}_${v}`).classList.add(v === 'V' ? 'sel-v' : 'sel-f');
+  respostas[n] = v;
+}
+
+// ─── Corrigir ────────────────────────────────────────────────────
+function corrigir() {
+  if (!provaAtual) return;
+  corrigida = true;
+  let acertos = 0, total = 0;
+
+  provaAtual.questoes.forEach(q => {
+    if (q.tipo === 'multipla_escolha') {
+      total++;
+      ['A','B','C','D'].forEach(l => { const e = document.getElementById(`alt${q.num}_${l}`); if(e) e.classList.remove('sel','correta','errada'); });
+      const c = document.getElementById(`alt${q.num}_${q.gabarito}`);
+      if (c) c.classList.add('correta');
+      if (respostas[q.num]) {
+        if (respostas[q.num] === q.gabarito) acertos++;
+        else { const w = document.getElementById(`alt${q.num}_${respostas[q.num]}`); if(w) w.classList.add('errada'); }
+      }
+    } else if (q.tipo === 'verdadeiro_falso') {
+      total++;
+      if (respostas[q.num] === q.gabarito) acertos++;
+    }
+  });
+
+  const pct = total > 0 ? Math.round(acertos / total * 100) : 0;
+  const div = document.getElementById('resultado');
+  div.classList.add('show');
+  div.innerHTML = `
+    <div>
+      <div class="res-score">${acertos} / ${total}</div>
+      <div class="res-info">questões objetivas corretas (${pct}%)</div>
+      <div class="res-info" style="margin-top:2px;">Questões dissertativas e de completar: correção manual pelo professor.</div>
+    </div>`;
+
+  provaAtual._acertos = acertos;
+  provaAtual._totalObj = total;
+  provaAtual._pct = pct;
+  document.getElementById('btnExportar').style.display = 'block';
+  div.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── Salvar resultado ────────────────────────────────────────────
+function adicionarResultado() {
+  if (!provaAtual || provaAtual._acertos === undefined) return;
+  const agora = new Date();
+  const hora = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const data = agora.toLocaleDateString('pt-BR');
+  const tema = turma === '6' ? 'Povos da Mesopotâmia' : 'Povos Africanos';
+
+  resultados.push({
+    nome: provaAtual._nomeAluno,
+    ano: provaAtual.turma,
+    letra: provaAtual._letraAluno,
+    tema,
+    acertos: provaAtual._acertos,
+    total: provaAtual._totalObj,
+    pct: provaAtual._pct + '%',
+    horario: `${data} ${hora}`
+  });
+
+  renderTabela();
+  document.getElementById('btnExportar').style.display = 'none';
+  document.getElementById('btnExportar').textContent = '✓ Resultado salvo';
+}
+
+function renderTabela() {
+  document.getElementById('tabelaWrap').style.display = 'block';
+  const tbody = document.getElementById('tabelaBody');
+  tbody.innerHTML = resultados.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${r.nome}</td>
+      <td>${r.ano}</td>
+      <td style="text-align:center;font-weight:700;">${r.letra}</td>
+      <td>${r.tema}</td>
+      <td style="text-align:center;">${r.acertos}</td>
+      <td style="text-align:center;">${r.total}</td>
+      <td class="nota-col" style="text-align:center;">${r.pct}</td>
+      <td>${r.horario}</td>
+    </tr>`).join('');
+  document.getElementById('tabelaWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── Export CSV ──────────────────────────────────────────────────
+function exportarCSV() {
+  const cabecalho = ['#','Nome','Ano','Turma','Tema','Acertos objetivas','Total objetivas','% Objetivas','Horário'];
+  const linhas = resultados.map((r, i) =>
+    [i+1, r.nome, r.ano, r.letra, r.tema, r.acertos, r.total, r.pct, r.horario]
+      .map(v => `"${String(v).replace(/"/g,'""')}"`)
+      .join(',')
+  );
+  const csv = '\uFEFF' + [cabecalho.join(','), ...linhas].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const hoje = new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  a.href = url; a.download = `resultados_historia_${hoje}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ─── Nova prova ──────────────────────────────────────────────────
+function novaProva() {
+  document.getElementById('provaWrap').style.display = 'none';
+  document.getElementById('nomeInput').value = '';
+  document.getElementById('nomeInput').placeholder = 'Ex.: Maria da Silva';
+  document.getElementById('setupCard').style.opacity = '1';
+  letraAtual = '';
+  document.querySelectorAll('.letra-btn').forEach(b => b.classList.remove('active', 'error-letra'));
+  respostas = {}; provaAtual = null; corrigida = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
